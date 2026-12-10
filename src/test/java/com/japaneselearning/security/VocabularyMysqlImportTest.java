@@ -5,6 +5,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.response.ValidatableResponse;
 import io.vertx.mutiny.mysqlclient.MySQLPool;
+import io.vertx.mutiny.sqlclient.Tuple;
 import jakarta.inject.Inject;
 import org.jose4j.jwk.RsaJsonWebKey;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +23,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// Opt in only against a disposable MySQL database initialized with migrations V1 through V5.
+// Opt in only against a disposable MySQL database initialized with current migrations.
 @QuarkusTest
 @TestProfile(VocabularyMysqlTestProfile.class)
 @QuarkusTestResource(JwksTestResource.class)
@@ -48,6 +49,31 @@ class VocabularyMysqlImportTest {
                 SELECT id, 2, 'Test lesson 2', 2 FROM jlpt_levels WHERE code IN ('N5', 'N4')
                 ON DUPLICATE KEY UPDATE title = title
                 """).execute().await().atMost(Duration.ofSeconds(10));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"EXPRESSION", "NOUN"})
+    void fileImportLinksTheSeededPartOfSpeech(String code) {
+        String payload = item(word).replace(
+                "\"partsOfSpeech\":[\"NOUN\"]",
+                "\"partsOfSpeech\":[\"" + code + "\"]"
+        );
+
+        counts(submit(true, "[" + payload + "]"), 1, 0);
+
+        var assignments = pool.preparedQuery("""
+                SELECT pos.code
+                FROM vocabulary v
+                JOIN vocabulary_parts_of_speech assignment ON assignment.vocabulary_id = v.id
+                JOIN parts_of_speech pos ON pos.id = assignment.part_of_speech_id
+                WHERE v.normalized_word = ?
+                """)
+                .execute(Tuple.of(word))
+                .await()
+                .atMost(Duration.ofSeconds(10));
+
+        assertEquals(1, assignments.size());
+        assertEquals(code, assignments.iterator().next().getString("code"));
     }
 
     @ParameterizedTest
