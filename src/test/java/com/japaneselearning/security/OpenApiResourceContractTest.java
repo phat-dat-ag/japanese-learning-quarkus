@@ -171,7 +171,7 @@ class OpenApiResourceContractTest {
                                                         documented.add(verb + " " + path.getKey());
                                                     }
                                                 }));
-        assertEquals(65, operations.size());
+        assertEquals(66, operations.size());
         assertEquals(operations, documented);
     }
 

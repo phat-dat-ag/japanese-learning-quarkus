@@ -104,6 +104,7 @@ class OpenApiSecurityTest {
         operations.put("/api/v1/kanji-quiz/history/{sessionId}", "get");
         operations.put("/api/v1/kanji-quiz/progress", "get");
         operations.put("/api/v1/kanji-quiz/progress/breakdown", "get");
+        operations.put("/api/v1/flashcards/search", "get");
         operations.put("/api/v1/flashcards/sessions", "post");
         operations.put("/api/v1/flashcards/sessions/{id}", "get");
         operations.put("/api/v1/flashcards/sessions/{id}/items/{itemId}/review", "put");

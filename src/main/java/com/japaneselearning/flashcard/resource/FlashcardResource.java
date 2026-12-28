@@ -1,6 +1,8 @@
 package com.japaneselearning.flashcard.resource;
 
 import com.japaneselearning.common.resource.BaseResource;
+import com.japaneselearning.flashcard.search.VocabularySearchCriteria;
+import com.japaneselearning.flashcard.search.VocabularySearchService;
 import com.japaneselearning.flashcard.service.FlashcardService;
 import com.japaneselearning.flashcard.service.PersonalFlashcardService;
 
@@ -25,15 +27,46 @@ public class FlashcardResource extends BaseResource {
     private final FlashcardService flashcardService;
     private final PersonalFlashcardService personalCards;
     private final FlashcardIdentity identity;
+    private final VocabularySearchService vocabularySearchService;
 
     public FlashcardResource(
             FlashcardService flashcardService,
             PersonalFlashcardService personalCards,
-            FlashcardIdentity identity
+            FlashcardIdentity identity,
+            VocabularySearchService searchService
     ) {
         this.flashcardService = flashcardService;
         this.personalCards = personalCards;
         this.identity = identity;
+        this.vocabularySearchService = searchService;
+    }
+
+    @GET
+    @Path("/search")
+    @Operation(summary = "Search curriculum vocabulary")
+    public Uni<Response> searchVocabulary(
+            @QueryParam("keyword")
+            String keyword,
+
+            @QueryParam("level")
+            String level,
+
+            @QueryParam("lessonId")
+            Long lessonId,
+
+            @QueryParam("page")
+            @DefaultValue("0")
+            int page,
+
+            @QueryParam("size")
+            @DefaultValue("20")
+            int size
+    ) {
+        var criteria = new VocabularySearchCriteria(
+                keyword, level, lessonId, page, size
+        );
+
+        return vocabularySearchService.search(criteria).map(this::success);
     }
 
     @GET
